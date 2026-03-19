@@ -49,6 +49,7 @@ import {
   listChannelSupportedActions,
   resolveChannelMessageToolHints,
 } from "../../channel-tools.js";
+import { createCliAgentStreamFn } from "../../cli-agent-stream.js";
 import { ensureCustomApiRegistered } from "../../custom-api-registry.js";
 import { DEFAULT_CONTEXT_TOKENS } from "../../defaults.js";
 import { resolveOpenClawDocsPath } from "../../docs-path.js";
@@ -1954,6 +1955,14 @@ export async function runEmbeddedAttempt(
         });
         activeSession.agent.streamFn = ollamaStreamFn;
         ensureCustomApiRegistered(params.model.api, ollamaStreamFn);
+      } else if (params.model.api === "cli-agent") {
+        const providerConfig = params.config?.models?.providers?.[params.model.provider];
+        const cliCommand = providerConfig?.baseUrl ?? "claude";
+        const cliArgs =
+          (providerConfig?.headers?.["x-cli-args"] as string | undefined)
+            ?.split(" ")
+            .filter(Boolean) ?? [];
+        activeSession.agent.streamFn = createCliAgentStreamFn(cliCommand, cliArgs);
       } else if (params.model.api === "openai-responses" && params.provider === "openai") {
         const wsApiKey = await params.authStorage.getApiKey(params.provider);
         if (wsApiKey) {

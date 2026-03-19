@@ -290,6 +290,12 @@ export async function resolveApiKeyForProvider(params: {
   const { provider, cfg, profileId, preferredProfile } = params;
   const store = params.store ?? ensureAuthProfileStore(params.agentDir);
 
+  // cli-agent providers don't need an API key — the CLI handles its own auth.
+  const providerEntry = resolveProviderConfig(cfg, provider);
+  if (providerEntry?.api === "cli-agent") {
+    return { apiKey: "unused", source: "cli-agent", mode: "api-key" };
+  }
+
   if (profileId) {
     const resolved = await resolveApiKeyForProfile({
       cfg,
